@@ -149,6 +149,7 @@ print("📊 Check your folder for individual chart files!")
 
 
 
+# scatter and pair plots¶
 
 
 # Scatter Plot Matrix Function - Shows relationships between ALL pairs of numerical variables
@@ -196,5 +197,90 @@ print("✅ Pair plots saved as 'pair_plot_analysis.png'")
 
 print("\n🎉 All relationship analysis charts completed!")
 
+# Data Cleaning - Remove unnecessary columns
+# Define which columns to drop (remove from dataset)
+drop_col = ['Unnamed: 0']  # List of column names we want to remove (just index numbers, not useful for analysis)
 
-# scatter and pair plots¶
+# Drop the unwanted columns from dataframe
+df.drop(drop_col, inplace=True, axis=1)  # Remove columns: inplace=True means modify original dataframe, axis=1 means remove columns (not rows)
+
+print(f"\n🧹 Data cleaning completed!")
+print(f"📊 Removed useless columns: {drop_col}")
+print(f"✅ Dataset now has {df.shape[1]} columns and {df.shape[0]} rows")
+print(f"📋 Remaining columns: {list(df.columns)}")
+
+# Prepare data for machine learning - Separate features from target
+# Create a copy of cleaned dataframe for machine learning
+df1 = df  # Create a working copy (df1 = dataframe for machine learning)
+
+# Check the dimensions of our dataset
+df1.shape  # Shows (number_of_rows, number_of_columns) - tells us dataset size
+
+# Define target variable (what we want to predict)
+y = df1['Sales']  # Extract the 'Sales' column as our target/dependent variable (what we're trying to predict)
+
+# Define feature variables (what we use to make predictions)
+x = df1.drop(['Sales'], axis=1)  # Remove 'Sales' column to get features/independent variables (TV, Radio, Newspaper)
+
+# Check columns
+print(df1.columns)
+
+# Feature Scaling - Make all numbers 0-1 range for fair comparison
+from sklearn.preprocessing import MinMaxScaler  # Import scaling tool
+scaler = MinMaxScaler()  # Create scaler (converts big/small numbers to 0-1 scale)
+df1 = scaler.fit_transform(df1)  # Transform data: learns min/max then scales everything to 0-1
+print(df1)  # Show scaled data (all values now between 0 and 1)
+
+# Display the column names to confirm our feature selection
+print(f"\n🎯 Machine Learning Data Preparation:")
+print(f"📊 Dataset shape: {df1.shape}")
+print(f"🔮 Target variable (y): Sales")
+print(f"🧩 Feature variables (x): {list(x.columns)}")
+print(f"✅ Ready for model training!")
+
+# Splitting data (EXACTLY like mentor's code)
+from sklearn.model_selection import train_test_split  # Import the train_test_split function
+X_train, X_test, y_train, y_test = train_test_split(x, y, test_size=0.2, random_state=42)  # Split data: 80% train, 20% test
+
+# Display training data (just like mentor)
+print("X_train:")
+print(X_train)  # Show training features
+
+print("\ny_train:")
+print(y_train)  # Show training targets
+
+# Training and evaluation of model - Linear Regression
+# Import the Linear Regression algorithm from scikit-learn
+from sklearn.linear_model import LinearRegression  # Machine learning algorithm that finds the best straight line through data points
+
+# Create a Linear Regression model object
+linear_reg = LinearRegression()  # Create an empty model (like getting a blank calculator ready to learn patterns)
+
+# Train the model using training data
+linear_reg.fit(X_train, y_train)  # Teach the model: show it advertising budgets (X_train) and their sales results (y_train)
+
+print("✅ Linear Regression model trained successfully!")
+print("🎯 Model learned the relationship between advertising spend and sales")
+
+# Model Prediction and Evaluation
+# Make predictions using the trained model
+y_pred_train = linear_reg.predict(X_train)  # Test model on training data (data it already saw)
+y_pred_test = linear_reg.predict(X_test)    # Test model on testing data (new unseen data - the real test!)
+
+# Evaluate the model performance using metrics
+# MSE = Mean Squared Error (lower is better - measures prediction mistakes)
+train_mse = mean_squared_error(y_train, y_pred_train)  # How wrong were predictions on training data?
+test_mse = mean_squared_error(y_test, y_pred_test)     # How wrong were predictions on new data?
+
+# R2 Score = Coefficient of Determination (higher is better, 1.0 = perfect, 0.0 = useless)
+train_r2 = r2_score(y_train, y_pred_train)  # How well model explains training data (0-100%)
+test_r2 = r2_score(y_test, y_pred_test)     # How well model explains new data (0-100%)
+
+# Display model performance results
+print(f"\n📊 Model Performance Results:")
+print(f"Training MSE: {train_mse:.2f}")     # Lower = better predictions on seen data
+print(f"Testing MSE: {test_mse:.2f}")      # Lower = better predictions on new data
+print(f"Training R2 Score: {train_r2:.4f}")  # Higher = better fit on seen data
+print(f"Testing R2 Score: {test_r2:.4f}")   # Higher = better fit on new data
+
+
