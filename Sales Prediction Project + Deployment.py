@@ -284,3 +284,328 @@ print(f"Training R2 Score: {train_r2:.4f}")  # Higher = better fit on seen data
 print(f"Testing R2 Score: {test_r2:.4f}")   # Higher = better fit on new data
 
 
+
+# KNN (K-Nearest Neighbors) - Finding the Optimal Number of Neighbors
+
+# Initialize lists to store performance metrics for different k values
+mse_values = []  # Store MSE values for each k value (lower is better - prediction mistakes)
+r2_values = []   # Store R2 scores for each k value (higher is better - accuracy percentage)
+max_neighbors = 10  # Test k values from 1 to 10 neighbors (how many friends to ask for advice)
+
+# Loop through different k values to find the optimal number of neighbors
+for k in range(1, max_neighbors + 1):  # Test k = 1, 2, 3, ..., 10 (each k = how many neighbors to consult)
+    knn = KNeighborsRegressor(n_neighbors=k)  # Create KNN model with k neighbors
+    knn.fit(X_train, y_train)  # Train the KNN model (just memorizes all training data)
+    y_pred = knn.predict(X_test)  # Make predictions on test data (finds k closest examples and averages them)
+    mse = mean_squared_error(y_test, y_pred)  # Calculate prediction errors (how wrong were we?)
+    r2 = r2_score(y_test, y_pred)  # Calculate accuracy score (how well did we explain the data?)
+    mse_values.append(mse)  # Add MSE to our tracking list
+    r2_values.append(r2)   # Add R2 to our tracking list
+
+# Plotting the elbow curve to find optimal k value
+plt.figure(figsize=(10, 6))  # Create a 10x6 inch plot canvas
+plt.plot(range(1, max_neighbors + 1), mse_values, marker='o')  # Plot k values vs MSE with circle markers
+plt.xlabel('Number of Neighbors (k)')  # X-axis label (how many friends to ask)
+plt.ylabel('Mean Squared Error (MSE)')  # Y-axis label (prediction mistakes)
+plt.title('Elbow Method for Optimal k')  # Chart title
+plt.grid(True)  # Add grid lines for easier reading
+
+# Use non-interactive backend and save plot for terminal compatibility
+import matplotlib
+matplotlib.use('Agg')  # Use non-interactive backend for file saving
+chart_path = os.path.join(script_dir, 'knn_elbow_curve.png')
+plt.savefig(chart_path, dpi=300, bbox_inches='tight')  # Save as high-quality PNG
+plt.close()  # Close figure to free memory
+print("✅ KNN elbow curve saved as 'knn_elbow_curve.png'")
+print("📊 Look for the 'elbow' point where MSE stops improving dramatically!")
+
+# Choose the optimal k based on the elbow curve (lowest MSE)
+optimal_k = mse_values.index(min(mse_values)) + 1  # Find k with minimum MSE (best performance)
+print(f"Optimal number of neighbors (k): {optimal_k}")  # Display the winning k value
+
+print(f"🎯 Best k value: {optimal_k} neighbors")
+print(f"📉 Lowest MSE achieved: {min(mse_values):.4f}")
+print(f"🏆 This means asking {optimal_k} neighbors gives the most accurate predictions!")
+
+# Train the KNN model with the optimal k
+knn = KNeighborsRegressor(n_neighbors=optimal_k)  # Create KNN model using the scientifically proven best k value
+knn.fit(X_train, y_train)  # Train the optimized KNN model (stores all training data in memory)
+
+print(f"✅ Final KNN model trained with optimal k={optimal_k}")
+print(f"🎯 Model is now ready for predictions using {optimal_k} neighbors!")
+
+# Evaluate the optimized KNN model
+# Make predictions using the champion KNN model
+y_pred_train = knn.predict(X_train)  # Test champion model on training data (data it memorized)
+y_pred_test = knn.predict(X_test)    # Test champion model on testing data (new unseen data - the real test!)
+
+# Calculate performance metrics for the optimized KNN model
+# MSE = Mean Squared Error (lower is better - measures prediction mistakes)
+train_mse = mean_squared_error(y_train, y_pred_train)  # How wrong were champion KNN predictions on training data?
+test_mse = mean_squared_error(y_test, y_pred_test)     # How wrong were champion KNN predictions on new data?
+
+# R2 Score = Coefficient of Determination (higher is better, 1.0 = perfect, 0.0 = useless)
+train_r2 = r2_score(y_train, y_pred_train)  # How well champion KNN explains training data (0-100%)
+test_r2 = r2_score(y_test, y_pred_test)     # How well champion KNN explains new data (0-100%)
+
+# Display optimized KNN model performance results
+print(f"\n🤖 Optimized KNN Performance Results (k={optimal_k}):")
+print(f"Training MSE: {train_mse:.2f}")     # Lower = better predictions on seen data
+print(f"Testing MSE: {test_mse:.2f}")      # Lower = better predictions on new data
+print(f"Training R2 Score: {train_r2:.4f}")  # Higher = better fit on seen data
+print(f"Testing R2 Score: {test_r2:.4f}")   # Higher = better fit on new data 
+
+
+# DecisionTreeRegressor - Hyperparameter Tuning with GridSearch
+
+# Import additional tools for DecisionTree visualization and optimization
+from sklearn.model_selection import train_test_split, GridSearchCV  # GridSearchCV for finding best tree settings
+from sklearn.tree import DecisionTreeRegressor, export_graphviz  # DecisionTree algorithm + visualization tool
+
+# Define hyperparameter grid for testing different tree settings
+param_grid = {  # Dictionary of different tree configurations to test (like trying different tree shapes)
+    'max_depth': [3, 5, 7, 9],           # How deep the tree can grow (deeper = more complex decisions)
+    'min_samples_split': [2, 5, 10],     # Minimum samples needed to split a node (controls tree growth)
+    'min_samples_leaf': [1, 2, 4]        # Minimum samples required in each leaf (final decision node)
+}
+
+# Create DecisionTreeRegressor model with fixed random seed for reproducible results
+dt_regressor = DecisionTreeRegressor(random_state=42)  # Create the tree model (random_state=42 ensures same results)
+
+# Set up grid search to find the best tree hyperparameters
+grid_search = GridSearchCV(  # Automated system to test all parameter combinations and pick the best
+    estimator=dt_regressor,                    # The tree model we want to optimize
+    param_grid=param_grid,                     # All parameter combinations to test (4×3×3 = 36 combinations)
+    cv=5,                                      # Use 5-fold cross-validation (split data 5 ways for thorough testing)
+    scoring='neg_mean_squared_error',          # Metric to optimize (negative MSE - higher is better)
+    verbose=1,                                 # Show progress during training (1 = some info, 0 = silent)
+    n_jobs=-1                                  # Use all CPU cores for faster training (-1 = use all available cores)
+)
+
+# Train the model and find the best hyperparameters
+grid_search.fit(X_train, y_train)  # Test all 36 parameter combinations and pick the winner
+
+print("✅ DecisionTree grid search completed!")
+print("🎯 Found the best tree hyperparameters automatically!")
+
+# Extract the best hyperparameters found by grid search
+best_params = grid_search.best_params_  # Get the winning tree settings that performed best
+print("Best Hyperparameters:", best_params)  # Display the optimal tree configuration discovered
+
+# Create a new DecisionTreeRegressor model using the best parameters
+best_dt_regressor = DecisionTreeRegressor(**best_params)  # Build tree with winning settings (**best_params unpacks the dictionary)
+
+# Train the optimized DecisionTree model on training data
+best_dt_regressor.fit(X_train, y_train)  # Train the champion tree with perfect settings
+
+print("✅ Best DecisionTree model trained successfully!")
+print("🏆 Using the optimal tree hyperparameters for maximum performance!")
+
+# DecisionTree Model Prediction and Evaluation
+# Make predictions using the optimized DecisionTree model
+y_pred_train = best_dt_regressor.predict(X_train)  # Test champion tree on training data (data it learned from)
+y_pred_test = best_dt_regressor.predict(X_test)    # Test champion tree on testing data (new unseen data - the real test!)
+
+# Evaluate the optimized DecisionTree performance using metrics
+# MSE = Mean Squared Error (lower is better - measures prediction mistakes)
+train_mse = mean_squared_error(y_train, y_pred_train)  # How wrong were champion tree predictions on training data?
+test_mse = mean_squared_error(y_test, y_pred_test)     # How wrong were champion tree predictions on new data?
+
+# R2 Score = Coefficient of Determination (higher is better, 1.0 = perfect, 0.0 = useless)
+train_r2 = r2_score(y_train, y_pred_train)  # How well champion tree explains training data (0-100%)
+test_r2 = r2_score(y_test, y_pred_test)     # How well champion tree explains new data (0-100%)
+
+# Display optimized DecisionTree model performance results
+print(f"\n🌳 Optimized DecisionTree Performance Results:")
+print(f"Training MSE: {train_mse:.2f}")     # Lower = better predictions on seen data
+print(f"Testing MSE: {test_mse:.2f}")      # Lower = better predictions on new data
+print(f"Training R2 Score: {train_r2:.4f}")  # Higher = better fit on seen data
+print(f"Testing R2 Score: {test_r2:.4f}")   # Higher = better fit on new data
+
+
+# RandomForestRegressor - Hyperparameter Tuning with GridSearch
+
+# Import RandomForestRegressor from scikit-learn ensemble module
+from sklearn.ensemble import RandomForestRegressor  # Ensemble algorithm that combines multiple decision trees
+
+# Define hyperparameter grid for testing different forest settings
+param_grid = {  # Dictionary of different forest configurations to test (like trying different forest sizes and shapes)
+    'n_estimators': [100, 200, 300],      # How many trees to build in the forest (more trees = potentially better but slower)
+    'max_depth': [None, 5, 10],           # How deep each tree can grow (None = unlimited, 5/10 = limited depth)
+    'min_samples_split': [2, 5, 10],      # Minimum samples needed to split a node in each tree
+    'min_samples_leaf': [1, 2, 4]         # Minimum samples required in each leaf of each tree
+}
+
+# Create RandomForestRegressor model with fixed random seed for reproducible results
+rf_regressor = RandomForestRegressor(random_state=42)  # Create the forest model (random_state=42 ensures same results)
+
+# Set up grid search to find the best forest hyperparameters
+grid_search = GridSearchCV(  # Automated system to test all parameter combinations and pick the best
+    estimator=rf_regressor,                    # The forest model we want to optimize
+    param_grid=param_grid,                     # All parameter combinations to test (3×3×3×3 = 81 combinations)
+    cv=5,                                      # Use 5-fold cross-validation (split data 5 ways for thorough testing)
+    scoring='neg_mean_squared_error',          # Metric to optimize (negative MSE - higher is better)
+    verbose=1,                                 # Show progress during training (1 = some info, 0 = silent)
+    n_jobs=-1                                  # Use all CPU cores for faster training (-1 = use all available cores)
+)
+
+# Train the model and find the best hyperparameters
+grid_search.fit(X_train, y_train)  # Test all 81 parameter combinations and pick the winner
+
+print("✅ RandomForest grid search completed!")
+print("🎯 Found the best forest hyperparameters automatically!")
+
+# Extract the best hyperparameters found by grid search
+best_params = grid_search.best_params_  # Get the winning forest settings that performed best
+print("Best Hyperparameters:", best_params)  # Display the optimal forest configuration discovered
+
+# Create a new RandomForestRegressor model using the best parameters
+best_rf_regressor = RandomForestRegressor(**best_params)  # Build forest with winning settings (**best_params unpacks the dictionary)
+
+# Train the optimized RandomForest model on training data
+best_rf_regressor.fit(X_train, y_train)  # Train the champion forest with perfect settings
+
+print("✅ Best RandomForest model trained successfully!")
+print("🏆 Using the optimal forest hyperparameters for maximum performance!")
+
+# RandomForest Model Prediction and Evaluation
+# Make predictions using the optimized RandomForest model
+y_pred_train = best_rf_regressor.predict(X_train)  # Test champion forest on training data (data it learned from)
+y_pred_test = best_rf_regressor.predict(X_test)    # Test champion forest on testing data (new unseen data - the real test!)
+
+# Evaluate the optimized RandomForest performance using metrics
+# MSE = Mean Squared Error (lower is better - measures prediction mistakes)
+train_mse = mean_squared_error(y_train, y_pred_train)  # How wrong were champion forest predictions on training data?
+test_mse = mean_squared_error(y_test, y_pred_test)     # How wrong were champion forest predictions on new data?
+
+# R2 Score = Coefficient of Determination (higher is better, 1.0 = perfect, 0.0 = useless)
+train_r2 = r2_score(y_train, y_pred_train)  # How well champion forest explains training data (0-100%)
+test_r2 = r2_score(y_test, y_pred_test)     # How well champion forest explains new data (0-100%)
+
+# Display optimized RandomForest model performance results
+print(f"\n🌲 Optimized RandomForest Performance Results:")
+print(f"Training MSE: {train_mse:.2f}")     # Lower = better predictions on seen data
+print(f"Testing MSE: {test_mse:.2f}")      # Lower = better predictions on new data
+print(f"Training R2 Score: {train_r2:.4f}")  # Higher = better fit on seen data
+print(f"Testing R2 Score: {test_r2:.4f}")   # Higher = better fit on new data
+
+
+
+
+
+
+
+# XGBRegressor - Advanced Machine Learning with Hyperparameter Tuning
+# Import XGBRegressor algorithm from XGBoost library
+from xgboost import XGBRegressor  # Advanced ensemble algorithm that combines many decision trees
+
+# Define hyperparameter grid for testing different model settings
+param_grid = {  # Dictionary of different settings to test (like trying different recipe variations)
+    'n_estimators': [100, 200, 300],      # How many decision trees to build (more trees = potentially better but slower)
+    'max_depth': [3, 5, 7],               # How deep each tree can grow (deeper = more complex patterns but risk overfitting)
+    'learning_rate': [0.1, 0.01, 0.001]   # How fast the model learns (slower = more careful learning)
+}
+
+# Create XGBRegressor model with fixed random seed for reproducible results
+xgb_regressor = XGBRegressor(random_state=42)  # Create the model object (random_state=42 ensures same results every time)
+
+# Import GridSearchCV for automatic hyperparameter testing
+from sklearn.model_selection import GridSearchCV  # Tool that automatically tests all parameter combinations
+
+# Set up grid search to find the best hyperparameters
+grid_search = GridSearchCV(  # Automated system to test all parameter combinations and pick the best
+    estimator=xgb_regressor,                    # The model we want to optimize
+    param_grid=param_grid,                      # All parameter combinations to test (3×3×3 = 27 combinations)
+    cv=5,                                       # Use 5-fold cross-validation (split data 5 ways for thorough testing)
+    scoring='neg_mean_squared_error',           # Metric to optimize (negative MSE - higher is better)
+    verbose=1,                                  # Show progress during training (1 = some info, 0 = silent)
+    n_jobs=-1                                   # Use all CPU cores for faster training (-1 = use all available cores)
+)
+
+# Train the model and find the best hyperparameters
+grid_search.fit(X_train, y_train)  # Test all 27 parameter combinations and pick the winner
+
+print("✅ XGBRegressor grid search completed!")
+print("🎯 Found the best hyperparameters automatically!")
+
+# Extract the best hyperparameters found by grid search
+best_params = grid_search.best_params_  # Get the winning recipe settings that performed best
+print("Best Hyperparameters:", best_params)  # Display the optimal settings discovered
+
+# Create a new XGBRegressor model using the best parameters
+best_xgb_regressor = XGBRegressor(**best_params, random_state=42)  # Build model with winning settings (**best_params unpacks the dictionary)
+
+# Train the optimized model on training data
+best_xgb_regressor.fit(X_train, y_train)  # Train the champion model with perfect settings
+
+print("✅ Best XGBRegressor model trained successfully!")
+print("🏆 Using the optimal hyperparameters for maximum performance!")
+
+# XGBRegressor Model Prediction and Evaluation
+# Make predictions using the optimized XGBRegressor model
+y_pred_train = best_xgb_regressor.predict(X_train)  # Test champion model on training data (data it learned from)
+y_pred_test = best_xgb_regressor.predict(X_test)    # Test champion model on testing data (new unseen data - the ultimate test!)
+
+# Evaluate the optimized XGBRegressor performance using metrics
+# MSE = Mean Squared Error (lower is better - measures prediction mistakes)
+train_mse = mean_squared_error(y_train, y_pred_train)  # How wrong were XGB predictions on training data?
+test_mse = mean_squared_error(y_test, y_pred_test)     # How wrong were XGB predictions on new data?
+
+# R2 Score = Coefficient of Determination (higher is better, 1.0 = perfect, 0.0 = useless)
+train_r2 = r2_score(y_train, y_pred_train)  # How well XGB explains training data (0-100%)
+test_r2 = r2_score(y_test, y_pred_test)     # How well XGB explains new data (0-100%)
+
+# Display XGBRegressor model performance results
+print(f"\n🚀 XGBRegressor Performance Results:")
+print(f"Training MSE: {train_mse:.2f}")     # Lower = better predictions on seen data
+print(f"Testing MSE: {test_mse:.2f}")      # Lower = better predictions on new data
+print(f"Training R2 Score: {train_r2:.4f}")  # Higher = better fit on seen data
+print(f"Testing R2 Score: {test_r2:.4f}")   # Higher = better fit on new data
+
+
+
+# Model Comparison - Comprehensive Performance Analysis
+
+# Create a dictionary of all models for systematic comparison
+models = {  # Dictionary containing all algorithms we want to compare
+    'Linear Regression': LinearRegression(),  # Simple linear model (baseline)
+    'Decision Tree': DecisionTreeRegressor(random_state=42),  # Single tree model
+    'Random Forest': RandomForestRegressor(random_state=42),  # Multiple trees voting together
+    'XGBoost': XGBRegressor(random_state=42)  # Advanced ensemble model
+}
+
+# Initialize list to store performance results for each model
+results = []  # Empty list to collect performance metrics from all models
+
+# Loop through each model to train, predict, and evaluate performance
+for name, model in models.items():  # Iterate through each model (name = model name, model = model object)
+    model.fit(X_train, y_train)  # Train the current model on training data
+    y_pred_train = model.predict(X_train)  # Make predictions on training data
+    y_pred_test = model.predict(X_test)    # Make predictions on testing data (the real test!)
+    
+    # Calculate performance metrics for current model
+    train_mse = mean_squared_error(y_train, y_pred_train)  # Training error (lower is better)
+    test_mse = mean_squared_error(y_test, y_pred_test)     # Testing error (lower is better)
+    train_r2 = r2_score(y_train, y_pred_train)  # Training accuracy (higher is better)
+    test_r2 = r2_score(y_test, y_pred_test)     # Testing accuracy (higher is better)
+    
+    # Store results for current model in results list
+    results.append({'Model': name,  # Model name for identification
+                    'Training MSE': train_mse,  # Training error metric
+                    'Testing MSE': test_mse,    # Testing error metric (most important!)
+                    'Training R2 Score': train_r2,  # Training accuracy metric
+                    'Testing R2 Score': test_r2})   # Testing accuracy metric (most important!)
+
+# Convert results list to pandas DataFrame for easy viewing and analysis
+results_df = pd.DataFrame(results)  # Create a table from all model results
+
+# Display the comprehensive model comparison results
+print("\n🏆 COMPREHENSIVE MODEL COMPARISON RESULTS:")
+print("=" * 60)
+print(results_df)  # Show the comparison table
+print("=" * 60)
+print("📊 Lower MSE = Better | Higher R2 Score = Better")
+print("🎯 Testing metrics are more important than Training metrics!")
+
+#Conclusion
+
