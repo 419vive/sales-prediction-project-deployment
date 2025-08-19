@@ -1,0 +1,22 @@
+# Core Data Science Libraries
+pandas>=1.5.0
+numpy>=1.23.0
+scikit-learn>=1.2.0
+xgboost>=1.7.0
+
+# Visualization Libraries
+matplotlib>=3.6.0
+seaborn>=0.12.0
+plotly>=5.11.0
+
+# Interactive Dashboard
+streamlit>=1.28.0
+
+# Model Persistence
+pickle-mixin>=1.0.2
+joblib>=1.2.0
+
+# Additional Utilities
+scipy>=1.9.0
+openpyxl>=3.0.10  # For Excel file handling
+python-dateutil>=2.8.2
